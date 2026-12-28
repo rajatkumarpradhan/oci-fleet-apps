@@ -1,0 +1,76 @@
+{
+  "targets": [
+    {"name": "web-01", "availability_domain": "AD-1"},
+    {"name": "web-02", "availability_domain": "AD-1"},
+    {"name": "web-03", "availability_domain": "AD-2"},
+    {"name": "app-01", "availability_domain": "AD-1"},
+    {"name": "app-02", "availability_domain": "AD-2"},
+    {"name": "db-01", "availability_domain": "AD-1"},
+    {"name": "batch-01", "availability_domain": "AD-2"},
+    {"name": "spare-01", "availability_domain": "AD-3"}
+  ],
+  "runbooks": [
+    {
+      "name": "patch-linux",
+      "rollback": true,
+      "approval_required": false,
+      "steps": [
+        {"name": "precheck", "destructive": false},
+        {"name": "patch", "destructive": true},
+        {"name": "reboot", "destructive": true}
+      ]
+    },
+    {
+      "name": "db-patch",
+      "rollback": true,
+      "approval_required": true,
+      "steps": [
+        {"name": "snapshot", "destructive": false},
+        {"name": "apply", "destructive": true},
+        {"name": "verify", "destructive": false}
+      ]
+    }
+  ],
+  "fleets": [
+    {
+      "name": "prod-web",
+      "environment": "PRODUCTION",
+      "credential": true,
+      "runbook": "patch-linux",
+      "schedule": "0 2 * * 6",
+      "targets": ["web-01", "web-02"]
+    },
+    {
+      "name": "prod-app",
+      "environment": "PRODUCTION",
+      "credential": true,
+      "runbook": "patch-linux",
+      "schedule": "",
+      "targets": ["app-01", "app-02"]
+    },
+    {
+      "name": "prod-db",
+      "environment": "PRODUCTION",
+      "credential": false,
+      "runbook": "db-patch",
+      "schedule": "0 3 * * 0",
+      "targets": ["db-01"]
+    },
+    {
+      "name": "batch",
+      "environment": "NON_PRODUCTION",
+      "credential": true,
+      "runbook": "patch-linux",
+      "schedule": "0 1 * * *",
+      "targets": ["batch-01", "app-01"]
+    },
+    {
+      "name": "sandbox",
+      "environment": "STAGING",
+      "credential": true,
+      "runbook": "patch-windows",
+      "schedule": "30 4 * * *",
+      "targets": ["web-03"]
+    }
+  ]
+}
